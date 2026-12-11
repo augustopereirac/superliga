@@ -426,25 +426,21 @@
   .balao small{display:block;font-family:'Anton',sans-serif;font-size:.54rem;
     letter-spacing:.08em;color:var(--gold-2);font-weight:400}
   @media(min-width:520px){ .vaga .bolha{width:32px;height:32px;font-size:.68rem} }
-  /* Campão v3: com 2 times o campinho em pé tem espaço, então o nome inteiro
-     aparece numa plaquinha embaixo da bolinha (até 2 linhas). Nas laterais
-     ela encosta pro lado de dentro, e a do goleiro vai do lado da bolinha
-     (embaixo o gramado corta, em cima bate na dos zagueiros). */
+  /* Campão v4: nome inteiro, em MAIÚSCULA, numa plaquinha centralizada
+     embaixo da bolinha. Nome comprido é quebrado no JS em 2 linhas
+     equilibradas (no espaço mais perto do meio) e cada linha não quebra de
+     novo: assim a caixa abraça o texto, sem sobrar espaço dentro. */
   .vaga .nomeVaga{
     position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;
-    width:max-content;max-width:72px;padding:1px 5px;border-radius:5px;
-    text-transform:none;letter-spacing:0;
+    display:block;width:max-content;padding:1px 5px;border-radius:5px;
     background:rgba(16,28,20,.72);color:#fff;
-    font-family:'Nunito',sans-serif;font-weight:800;font-size:.6rem;line-height:1.15;
-    text-align:center;white-space:normal;overflow-wrap:anywhere;pointer-events:none;
-    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
+    font-family:'Nunito',sans-serif;font-weight:800;font-size:.56rem;line-height:1.15;
+    letter-spacing:.01em;text-transform:uppercase;text-align:center;white-space:nowrap;
+    pointer-events:none
   }
-  .vaga.esq .nomeVaga{left:-4px;transform:none;text-align:left}
-  .vaga.dir .nomeVaga{left:auto;right:-4px;transform:none;text-align:right}
-  .vaga.gol .nomeVaga{left:100%;top:50%;transform:translateY(-50%);margin:0 0 0 4px;text-align:left;max-width:120px}
-  @media(min-width:520px){ .vaga .nomeVaga{max-width:90px;font-size:.66rem} }
-  .meuCampo .vaga .nomeVaga{max-width:80px;font-size:.64rem}
-  @media(min-width:520px){ .meuCampo .vaga .nomeVaga{max-width:100px;font-size:.68rem} }
+  @media(min-width:520px){ .vaga .nomeVaga{font-size:.62rem} }
+  .meuCampo .vaga .nomeVaga{font-size:.6rem}
+  @media(min-width:520px){ .meuCampo .vaga .nomeVaga{font-size:.66rem} }
   .vaga.sel .bolha{outline:3px solid var(--gold);outline-offset:2px}
   .vaga.alvo .bolha{border-style:dashed;animation:pisca 1s infinite}
   @keyframes pisca{50%{opacity:.45}}
@@ -881,11 +877,12 @@
     <div class="card" id="rulesCard">
       <h2 class="ttl">Como vai funcionar</h2>
       <ol class="steps">
-        <li>Na sua vez você tem <b>1 minuto</b> pra escolher.</li>
+        <li>Na sua vez você tem <b>2 minutos</b> pra escolher.</li>
         <li>Toque no jogador — ele entra <b>provisório</b> no seu time e você pode trocar quantas vezes quiser.</li>
         <li>Quando decidir, toque em <b>Confirmar e passar</b>. Aí sim vira oficial.</li>
-        <li>Se o minuto acabar sem confirmar, o provisório é confirmado sozinho. <b>Sem nada escolhido, o app sorteia</b> um jogador pra você.</li>
-        <li>O draft é <b>serpente</b>: quem escolhe por último na rodada escolhe duas vezes seguidas — são <b>duas vezes separadas, 1 minuto cada</b>. Não escolheu nenhuma, saem dois sorteados; escolheu só uma, entra a sua e a outra é sorteada.</li>
+        <li>Se o tempo acabar sem confirmar, o provisório é confirmado sozinho. <b>Sem nada escolhido, o app sorteia</b> um jogador pra você.</li>
+        <li>Trocas: dá pra propor durante o draft e, no fim, a janela de trocas <b>não tem limite de tempo</b> — fecha quando os dois capitães tocarem em <b>Time fechado</b>.</li>
+        <li>O draft é <b>serpente</b>: quem escolhe por último na rodada escolhe duas vezes seguidas — são <b>duas vezes separadas, 2 minutos cada</b>. Não escolheu nenhuma, saem dois sorteados; escolheu só uma, entra a sua e a outra é sorteada.</li>
       </ol>
     </div>
   </section>
@@ -1091,7 +1088,7 @@
     </div>
   </div>
 
-  <div class="ftr">Superliga · Futebol e Cerveja · <span id="versao">Campão v3</span></div>
+  <div class="ftr">Superliga · Futebol e Cerveja · <span id="versao">Campão v5</span></div>
 </div>
 
 <div id="chatToast"></div>
@@ -3492,7 +3489,7 @@ function teamLabel(i){
 }
 
 /* ================= ESTADO ================= */
-const TURN_SEC = 60;
+const TURN_SEC = 120;   // Campão: 2 minutos por pick (na quinta são 60 s)
 /* ===== CAMPÃO =====
    Dois times em vez de quatro. 38 a 40 pessoas no total, CONTANDO os 2
    capitães, com 2 a 4 goleiros no meio dos que vão pro draft,
@@ -4160,6 +4157,18 @@ const capsIn=document.getElementById('capsIn'), plsIn=document.getElementById('p
 const goleirosDigitados = () => parseNames(gksIn.value).map(semLuva).filter(Boolean);
 const linhaDigitada = () => parseNames(plsIn.value).filter(n=>!ehGoleiro(n));
 /* goleiros no topo da lista: com 40 nomes, lá embaixo ninguém via */
+/* Lista fixa do Campão 2026 (pedido do Tucho): o setup já abre preenchido.
+   Dá pra editar à vontade nos campos; ela só entra quando a sala está vazia. */
+const LISTA_CAMPAO = {
+  caps: ['FRANÇA','BIJOS'],
+  linha: ['CHALOUB','MURTA','VINICIUS OLIVEIRA','DEBA','PEU','MARUCH','RALF','GUSTONIO',
+    'BELFORT','GAZZI','JOMPS','PG','DAVIZINHO','THEO ABI ACL','JUJUBA','VILAS',
+    'FELIPE SIQUEIRA','VINICIN BELLO','DUDU GUIMARÃES','TUCHO','HENRIQUE','LITO','CYRO',
+    'THIBA','LESSA','BALAKE','GUSTAVO GUGU','DOG','BILQ','LEAL','YAMAL','THUBA',
+    'DEDÉ ARAÚJO','PAULINHO'],
+  gols: ['MAPA','B7','ZILLER','COLEN']
+};
+let listaPadraoUsada=false;
 const poolDigitado = () => goleirosDigitados().map(g=>LUVA+' '+g).concat(linhaDigitada());
 let setupTimer=null;
 function onSetupInput(){
@@ -4235,6 +4244,15 @@ function renderSetup(){
   if(document.activeElement!==capsIn && capsIn.value.trim()==='' && capsTxt) capsIn.value=capsTxt;
   if(document.activeElement!==plsIn && plsIn.value.trim()==='' && plsTxt) plsIn.value=plsTxt;
   if(document.activeElement!==gksIn && gksIn.value.trim()==='' && gksTxt) gksIn.value=gksTxt;
+  /* sala nova e campos vazios: o organizador já começa com a lista do Campão */
+  if(!listaPadraoUsada && ME.role==='host' && !(S.caps||[]).length && !(S.players||[]).length
+     && !capsIn.value.trim() && !plsIn.value.trim() && !gksIn.value.trim()){
+    listaPadraoUsada=true;
+    capsIn.value=LISTA_CAMPAO.caps.join('\n');
+    plsIn.value=LISTA_CAMPAO.linha.join('\n');
+    gksIn.value=LISTA_CAMPAO.gols.join('\n');
+    onSetupInput();
+  }
   renderSetupCounts();
 
   const caps=S.caps||[];
@@ -4848,7 +4866,7 @@ function renderCores(){
 /* Campão: 11 por time (goleiro + 10). Campo em pé: x,y em %, y=100 é o
    nosso gol (embaixo) e y=0 o ataque (em cima). A vaga 0 é sempre o gol.
    O capitão entra como um dos 11 (ou no banco), igual na quinta. */
-const GOL = {r:'GOL',x:50,y:90};
+const GOL = {r:'GOL',x:50,y:89};
 const FORMACOES = [
   { n:'4-4-2', d:'4 na defesa · 4 no meio · 2 atacantes', v:[ GOL,
     {r:'LE',x:13,y:70},{r:'ZAG',x:37,y:77},{r:'ZAG',x:63,y:77},{r:'LD',x:87,y:70},
@@ -4914,7 +4932,7 @@ function redesenhaLogo(){
    A negociacao (proposta e resposta) anda pelo canal, que só acumula. Só a
    troca ACEITA entra no estado do draft, gravada por um aparelho só — quem
    aceitou — porque ela muda de que time o jogador é. */
-const TROCA_VALE = 4*60*1000;        // proposta esfria em 4 minutos
+const TROCA_VALE = 60*60*1000;       // Campão: troca sem pressa — proposta só esfria depois de 1 hora
 const MAX_PACOTE = 3;                // ate 3 de cada lado: mais que isso ninguem acompanha
 let ofertas=new Map();               // id -> {de,pas:[],para,pbs:[],t}
 let respostas=new Map();             // id -> {ok,t}
@@ -5174,6 +5192,9 @@ function eventosTroca(){
    Enquanto tem proposta na mesa o relógio congela: quem foi chamado pra
    negociar não pode ser empurrado pro resumo com a proposta pendurada. */
 const MERCADO_SEC = 30;
+/* Campão: a janela de trocas NÃO tem relógio. Ela só fecha quando os dois
+   capitães tocam em "Time fechado" (ou o organizador fecha na mão). */
+const MERCADO_SEM_LIMITE = true;
 const OFERTA_SEGURA = 45*1000;      // proposta mais nova que isso segura o relógio
 const MONTA_VALE = 50*1000;         // painel aberto segura o relógio, mas não pra sempre
 const MONTA_AVISA = 20000;          // e reavisa de tempos em tempos enquanto está aberto
@@ -5215,7 +5236,7 @@ function cuidaDoMontando(){
     if(mercadoAberto()) commit(st=>{ st.clock=Date.now(); });   // fechou o painel: tempo novo
   }
 }
-function mercRestante(){ return Math.max(0, MERCADO_SEC-decorrido()); }
+function mercRestante(){ return MERCADO_SEM_LIMITE ? 9999 : Math.max(0, MERCADO_SEC-decorrido()); }
 function fechaMeuTime(){
   if(ME.cap<0||!mercadoAberto()) return;
   const ja=prontoNoMercado(ME.cap);
@@ -5255,15 +5276,16 @@ function renderMercado(){
     avisouMercado=true;
     try{ flash(ME.cap>=0
       ? '🔁 Janela de trocas aberta — última chance de negociar antes do resumo.'
-      : '🔁 Janela de trocas: os capitães têm alguns segundos pra fechar negócio.',6000); }catch(e){}
+      : (MERCADO_SEM_LIMITE ? '🔁 Janela de trocas aberta: os capitães negociam até os dois fecharem o time.' : '🔁 Janela de trocas: os capitães têm alguns segundos pra fechar negócio.'),6000); }catch(e){}
   }
   const neg=negociando(), r=mercRestante(), souCap=ME.cap>=0;
   const montadores=quemMonta(), naMesa=idsVivos().length>0;
   const rel=document.getElementById('mercRelogio');
-  rel.className = (neg||S.paused) ? 'negociando' : (r<=10?'warn':'');
+  rel.className = (neg||S.paused) ? 'negociando' : (!MERCADO_SEM_LIMITE&&r<=10?'warn':'');
   rel.textContent = S.paused ? 'pausado'
     : naMesa ? '⏸ proposta na mesa'
     : montadores.length ? '⏸ montando proposta'
+    : MERCADO_SEM_LIMITE ? 'sem limite'
     : (r===0 ? 'TEMPO!' : '0:'+String(r).padStart(2,'0'));
   document.getElementById('mercTxt').textContent = naMesa
     ? 'Tem proposta na mesa — o relógio só volta a correr quando ela for respondida.'
@@ -5273,9 +5295,9 @@ function renderMercado(){
          : `${montadores.map(i=>(S.caps[i]||{}).n).join(', ')} está montando uma proposta — o relógio parou.`)
     : souCap
       ? (prontoNoMercado(ME.cap)
-         ? 'Você fechou. Quando todos fecharem — ou o tempo acabar — o resumo abre e as trocas encerram.'
+         ? (MERCADO_SEM_LIMITE ? 'Você fechou. Quando o outro capitão fechar também, o resumo abre e as trocas encerram.' : 'Você fechou. Quando todos fecharem — ou o tempo acabar — o resumo abre e as trocas encerram.')
          : 'Última chance de negociar: proponha uma troca ou toque em “Time fechado”.')
-      : 'Os capitães têm alguns segundos pra fechar as últimas trocas. Depois o resumo abre.';
+      : (MERCADO_SEM_LIMITE ? 'Os capitães estão fechando as últimas trocas, sem limite de tempo. O resumo abre quando os dois tocarem em “Time fechado”.' : 'Os capitães têm alguns segundos pra fechar as últimas trocas. Depois o resumo abre.');
   const ch=document.getElementById('mercChips'); ch.innerHTML='';
   capitaes().forEach(i=>{
     const c=S.caps[i], ok=prontoNoMercado(i);
@@ -5499,6 +5521,20 @@ function modoCampo(){
   renderDraft();
 }
 /* desenha o campinho de um time dentro do card dele */
+/* Quebra o nome em no máximo 2 linhas: até 10 letras fica numa linha só;
+   mais que isso corta no espaço que deixa as duas metades mais parecidas
+   ("DUDU / GUIMARÃES", "THEO ABI / ACL"). */
+function linhasDoNome(n){
+  n=String(n||'').trim().replace(/\s+/g,' ');
+  if(n.length<=10 || n.indexOf(' ')<0) return [n];
+  let melhor=-1, dif=1e9;
+  for(let i=0;i<n.length;i++){
+    if(n[i]!==' ') continue;
+    const d=Math.abs(i-(n.length-1-i));
+    if(d<dif){ dif=d; melhor=i; }
+  }
+  return [n.slice(0,melhor), n.slice(melhor+1)];
+}
 function montaCampo(i,dest){
   const c=S.caps[i]; if(!c) return;
   const meu=podeEscalar(i);
@@ -5527,7 +5563,9 @@ function montaCampo(i,dest){
     b.className='vaga'+(quem?' cheia':'')+(quem&&quem===selAqui?' sel':'')+(selAqui&&!quem?' alvo':'')+(quem&&ehGoleiro(quem)?' gk':'');
     b.style.left=v.x+'%'; b.style.top=v.y+'%';
     const bol=document.createElement('span'); bol.className='bolha';
-    bol.textContent = quem ? iniciais(quem) : v.r;
+    /* Campão: a bolinha mostra a POSIÇÃO (GOL, ZAG, LE, ATA...) e o nome
+       vai inteiro na plaquinha embaixo */
+    bol.textContent = v.r;
     if(quem){
       /* plaquinha na cor da camisa do time, como num quadro tatico */
       const cor=hexTime(c);
@@ -5537,10 +5575,11 @@ function montaCampo(i,dest){
     b.appendChild(bol);
     if(quem){
       const nm=document.createElement('span'); nm.className='nomeVaga';
-      nm.textContent=semLuva(quem);
+      linhasDoNome(semLuva(quem)).forEach((t,j)=>{
+        if(j) nm.appendChild(document.createElement('br'));
+        nm.appendChild(document.createTextNode(t));
+      });
       b.appendChild(nm);
-      if(v.x<17) b.classList.add('esq'); else if(v.x>83) b.classList.add('dir');
-      if(k===0) b.classList.add('gol');
     }
     b.title = quem ? quem+' — '+v.r : v.r;
     /* todo mundo pode tocar pra ver de quem é a bolinha; só o dono move */
