@@ -426,6 +426,25 @@
   .balao small{display:block;font-family:'Anton',sans-serif;font-size:.54rem;
     letter-spacing:.08em;color:var(--gold-2);font-weight:400}
   @media(min-width:520px){ .vaga .bolha{width:32px;height:32px;font-size:.68rem} }
+  /* Campão v3: com 2 times o campinho em pé tem espaço, então o nome inteiro
+     aparece numa plaquinha embaixo da bolinha (até 2 linhas). Nas laterais
+     ela encosta pro lado de dentro, e a do goleiro vai do lado da bolinha
+     (embaixo o gramado corta, em cima bate na dos zagueiros). */
+  .vaga .nomeVaga{
+    position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:2px;
+    width:max-content;max-width:72px;padding:1px 5px;border-radius:5px;
+    text-transform:none;letter-spacing:0;
+    background:rgba(16,28,20,.72);color:#fff;
+    font-family:'Nunito',sans-serif;font-weight:800;font-size:.6rem;line-height:1.15;
+    text-align:center;white-space:normal;overflow-wrap:anywhere;pointer-events:none;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
+  }
+  .vaga.esq .nomeVaga{left:-4px;transform:none;text-align:left}
+  .vaga.dir .nomeVaga{left:auto;right:-4px;transform:none;text-align:right}
+  .vaga.gol .nomeVaga{left:100%;top:50%;transform:translateY(-50%);margin:0 0 0 4px;text-align:left;max-width:120px}
+  @media(min-width:520px){ .vaga .nomeVaga{max-width:90px;font-size:.66rem} }
+  .meuCampo .vaga .nomeVaga{max-width:80px;font-size:.64rem}
+  @media(min-width:520px){ .meuCampo .vaga .nomeVaga{max-width:100px;font-size:.68rem} }
   .vaga.sel .bolha{outline:3px solid var(--gold);outline-offset:2px}
   .vaga.alvo .bolha{border-style:dashed;animation:pisca 1s infinite}
   @keyframes pisca{50%{opacity:.45}}
@@ -1072,7 +1091,7 @@
     </div>
   </div>
 
-  <div class="ftr">Superliga · Futebol e Cerveja · <span id="versao">Campão v2</span></div>
+  <div class="ftr">Superliga · Futebol e Cerveja · <span id="versao">Campão v3</span></div>
 </div>
 
 <div id="chatToast"></div>
@@ -4829,27 +4848,27 @@ function renderCores(){
 /* Campão: 11 por time (goleiro + 10). Campo em pé: x,y em %, y=100 é o
    nosso gol (embaixo) e y=0 o ataque (em cima). A vaga 0 é sempre o gol.
    O capitão entra como um dos 11 (ou no banco), igual na quinta. */
-const GOL = {r:'GOL',x:50,y:91};
+const GOL = {r:'GOL',x:50,y:90};
 const FORMACOES = [
   { n:'4-4-2', d:'4 na defesa · 4 no meio · 2 atacantes', v:[ GOL,
-    {r:'LE',x:13,y:73},{r:'ZAG',x:37,y:77},{r:'ZAG',x:63,y:77},{r:'LD',x:87,y:73},
+    {r:'LE',x:13,y:70},{r:'ZAG',x:37,y:77},{r:'ZAG',x:63,y:77},{r:'LD',x:87,y:70},
     {r:'ME',x:13,y:47},{r:'VOL',x:37,y:53},{r:'VOL',x:63,y:53},{r:'MD',x:87,y:47},
     {r:'ATA',x:36,y:18},{r:'ATA',x:64,y:18} ]},
   { n:'4-3-3', d:'4 na defesa · 3 no meio · 2 pontas e centroavante', v:[ GOL,
-    {r:'LE',x:13,y:73},{r:'ZAG',x:37,y:77},{r:'ZAG',x:63,y:77},{r:'LD',x:87,y:73},
+    {r:'LE',x:13,y:70},{r:'ZAG',x:37,y:77},{r:'ZAG',x:63,y:77},{r:'LD',x:87,y:70},
     {r:'MC',x:24,y:50},{r:'VOL',x:50,y:57},{r:'MC',x:76,y:50},
     {r:'PE',x:15,y:22},{r:'CA',x:50,y:14},{r:'PD',x:85,y:22} ]},
   { n:'4-2-3-1', d:'4 na defesa · 2 volantes · 3 meias · 1 atacante', v:[ GOL,
-    {r:'LE',x:13,y:73},{r:'ZAG',x:37,y:77},{r:'ZAG',x:63,y:77},{r:'LD',x:87,y:73},
+    {r:'LE',x:13,y:70},{r:'ZAG',x:37,y:77},{r:'ZAG',x:63,y:77},{r:'LD',x:87,y:70},
     {r:'VOL',x:36,y:58},{r:'VOL',x:64,y:58},
     {r:'ME',x:15,y:36},{r:'MEI',x:50,y:38},{r:'MD',x:85,y:36},
     {r:'ATA',x:50,y:14} ]},
   { n:'3-5-2', d:'3 zagueiros · 2 alas · 3 no meio · 2 atacantes', v:[ GOL,
-    {r:'ZAG',x:25,y:76},{r:'ZAG',x:50,y:79},{r:'ZAG',x:75,y:76},
+    {r:'ZAG',x:25,y:73},{r:'ZAG',x:50,y:76},{r:'ZAG',x:75,y:73},
     {r:'ALE',x:11,y:49},{r:'VOL',x:33,y:57},{r:'MEI',x:50,y:41},{r:'VOL',x:67,y:57},{r:'ALD',x:89,y:49},
     {r:'ATA',x:36,y:18},{r:'ATA',x:64,y:18} ]},
   { n:'5-3-2', d:'3 zagueiros e 2 alas atrás · 3 no meio · 2 atacantes', v:[ GOL,
-    {r:'ALE',x:11,y:66},{r:'ZAG',x:30,y:77},{r:'ZAG',x:50,y:79},{r:'ZAG',x:70,y:77},{r:'ALD',x:89,y:66},
+    {r:'ALE',x:11,y:64},{r:'ZAG',x:30,y:74},{r:'ZAG',x:50,y:76},{r:'ZAG',x:70,y:74},{r:'ALD',x:89,y:64},
     {r:'MC',x:26,y:47},{r:'VOL',x:50,y:53},{r:'MC',x:74,y:47},
     {r:'ATA',x:36,y:18},{r:'ATA',x:64,y:18} ]}
 ];
@@ -5516,6 +5535,13 @@ function montaCampo(i,dest){
       bol.style.color = luzDe(cor)>0.55 ? '#1B2A20' : '#FFFFFF';
     }
     b.appendChild(bol);
+    if(quem){
+      const nm=document.createElement('span'); nm.className='nomeVaga';
+      nm.textContent=semLuva(quem);
+      b.appendChild(nm);
+      if(v.x<17) b.classList.add('esq'); else if(v.x>83) b.classList.add('dir');
+      if(k===0) b.classList.add('gol');
+    }
     b.title = quem ? quem+' — '+v.r : v.r;
     /* todo mundo pode tocar pra ver de quem é a bolinha; só o dono move */
     b.onclick=(ev)=>{ ev.stopPropagation();
