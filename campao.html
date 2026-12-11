@@ -46,6 +46,12 @@
     box-shadow:var(--sh);padding:18px;margin-bottom:18px
   }
   h2.ttl{font-family:'Anton',sans-serif;text-transform:uppercase;letter-spacing:.05em;font-size:1.05rem}
+  /* contagem regressiva do Campão */
+  .contaRel{font-family:'Anton',sans-serif;font-size:2.6rem;line-height:1.1;letter-spacing:.04em;
+    text-align:center;margin:10px 0 6px;color:var(--ink)}
+  .contaRel.perto{color:var(--red);animation:pulse 1s infinite}
+  .contaRel.agora{color:#1F7A3C}
+  @media(min-width:520px){ .contaRel{font-size:3.4rem} }
   .hint{color:var(--ink-soft);font-size:.84rem;font-weight:600;margin:4px 0 12px}
   .hint:last-child{margin-bottom:0}
 
@@ -848,6 +854,14 @@
 
   <!-- ============ ESPERA (capitão) ============ -->
   <section id="vLounge" class="hidden">
+    <!-- contagem regressiva pra hora marcada: quem é avulso fica na sala
+         vendo o tempo passar em vez de perguntar "já começou?" no grupo -->
+    <div class="card hidden" id="contaCard">
+      <h2 class="ttl">🏆 O Campão começa à meia-noite</h2>
+      <div id="contaRelogio" class="contaRel">--:--:--</div>
+      <p class="hint" id="contaTxt">Fica de olho: quando der a hora, o draft abre sozinho nesta tela.</p>
+    </div>
+
     <div class="card">
       <h2 class="ttl" id="loungeTtl">Quem é você?</h2>
       <p class="hint" id="loungeHint">Toca no seu nome. Os capitães que já entraram ficam travados.</p>
@@ -1088,7 +1102,7 @@
     </div>
   </div>
 
-  <div class="ftr">Superliga · Futebol e Cerveja · <span id="versao">Campão v7</span></div>
+  <div class="ftr">Superliga · Futebol e Cerveja · <span id="versao">Campão v8</span></div>
 </div>
 
 <div id="chatToast"></div>
@@ -4450,7 +4464,42 @@ function drawQR(text){
 }
 
 /* ================= ESPERA (capitão) ================= */
+/* ===== contagem regressiva pra meia-noite =====
+   Hora marcada do Campão. Cada celular usa o próprio relógio, então não
+   depende de rede nem gasta mensagem do ntfy. */
+const HORA_CAMPAO = 0;        // 0 = meia-noite
+function faltaPraHora(){
+  const ag=new Date();
+  const alvo=new Date(ag.getFullYear(),ag.getMonth(),ag.getDate(),HORA_CAMPAO,0,0,0);
+  if(alvo-ag <= 0) alvo.setDate(alvo.getDate()+1);   // já passou hoje: é a próxima
+  return Math.max(0, Math.floor((alvo-ag)/1000));
+}
+function renderContagem(){
+  const card=document.getElementById('contaCard'); if(!card) return;
+  /* some assim que o draft (ou a disputa de cores) começa */
+  const mostrar = !!ME.room && (S.phase==='setup'||!S.phase);
+  card.classList.toggle('hidden',!mostrar);
+  if(!mostrar) return;
+  const s=faltaPraHora(), h=Math.floor(s/3600), m=Math.floor(s%3600/60), sg=s%60;
+  const rel=document.getElementById('contaRelogio');
+  const dois=n=>String(n).padStart(2,'0');
+  /* faltando mais de 12 h a contagem assusta à toa: mostra só a hora marcada */
+  if(s>12*3600){ rel.textContent='00:00'; rel.className='contaRel'; }
+  else if(s===0){ rel.textContent='É AGORA!'; rel.className='contaRel agora'; }
+  else { rel.textContent=(h?dois(h)+':':'')+dois(m)+':'+dois(sg);
+         rel.className='contaRel'+(s<=60?' perto':''); }
+  const t=document.getElementById('contaTxt');
+  t.textContent = s>12*3600
+    ? 'Hora marcada do draft. Deixa esta tela aberta que ela começa sozinha.'
+    : s===0
+      ? 'Deu a hora! O draft abre assim que o organizador iniciar.'
+      : (ME.role==='view'
+         ? 'Falta esse tempo pro Campão. Pode deixar aberto — quando começar, aparece aqui sozinho.'
+         : 'Falta esse tempo pra meia-noite. Quando der a hora, é só iniciar.');
+}
+setInterval(()=>{ try{ if(!document.getElementById('vLounge').classList.contains('hidden')) renderContagem(); }catch(e){} },1000);
 function renderLounge(){
+  try{ renderContagem(); }catch(e){}
   const caps=S.caps||[], box=document.getElementById('loungeCaps');
   box.innerHTML='';
   const wait=document.getElementById('loungeWait');
