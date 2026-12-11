@@ -758,7 +758,7 @@
     <div class="grid2">
       <div class="card">
         <h2 class="ttl">① Os 2 capitães</h2>
-        <p class="hint">Um por linha. A <b>ordem de escolha é sorteada</b> quando você apertar Iniciar — a ordem que você digita aqui não conta.</p>
+        <p class="hint">Um por linha. No Campão o <b>Bijos faz a primeira pick</b> (se ele não estiver aqui, a ordem é sorteada ao apertar Iniciar).</p>
         <textarea id="capsIn" rows="3" placeholder="tucho&#10;davizin"></textarea>
         <div class="row between" style="margin-top:10px">
           <span class="count" id="capsCount">0 capitães</span>
@@ -1088,7 +1088,7 @@
     </div>
   </div>
 
-  <div class="ftr">Superliga · Futebol e Cerveja · <span id="versao">Campão v5</span></div>
+  <div class="ftr">Superliga · Futebol e Cerveja · <span id="versao">Campão v6</span></div>
 </div>
 
 <div id="chatToast"></div>
@@ -3411,16 +3411,13 @@ const NAMED = [
    nao se confunde de longe, que e o que importa quando a bola esta rolando. */
 /* Out/2026: o verde saiu e o azul voltou como cor oficial: azul ESCURO,
    o mesmo dos coletes novos da pelada. */
-const CORES = [
-  ['Preto',   '#171717'],
-  ['Branco',  '#F4F1E8'],
-  ['Vermelho','#C6302C'],
-  ['Azul',    '#1F3C88']
-];
+/* Campão: só PRETO ou VERMELHO (os coletes do jogo). A disputa às cegas
+   continua igual, só que com duas cores. */
+const CORES = [ ['Preto','#171717'], ['Vermelho','#C6302C'] ];
 /* Sala que já estava rolando com o verde: o verde vira azul (mesma vaga da
    lista). Sem isso, a aproximação pela cor mais parecida podia mandar o
    verde pro preto e deixar dois times com a mesma camisa. */
-const CORES_ANTIGAS = { '#2E9C46':3 };
+const CORES_ANTIGAS = { '#2E9C46':1, '#1F3C88':1, '#F4F1E8':0 };   // sala antiga com outra cor: cai numa das duas
 const SEM_COR = '#B4AC98';
 /* Exato primeiro; se nao bater (sala criada na versao antiga, que deixava
    escolher qualquer cor), aproxima pela mais parecida. Vazio = ainda nao escolheu. */
@@ -3883,7 +3880,7 @@ function merge(inc){
   const sorteioNovo = (inc.nSorteios||0) > (S.nSorteios||0) && inc.phase==='draft';
   S=inc; syncRole(); try{ podaEscalacoes(); }catch(e){} saveLocal(); route();
   if(comecou||sorteioNovo){
-    try{ flash('🎲 Ordem sorteada: '+textoOrdem()); }catch(e){}
+    try{ flash('Ordem do draft: '+textoOrdem()); }catch(e){}
   }
   try{ tentaResolver(); }catch(e){}
 }
@@ -3945,6 +3942,15 @@ function sorteiaOrdem(n){
   const a=Array.from({length:n},(_,i)=>i);
   for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
   return a;
+}
+/* Campão: o BIJOS faz a primeira pick (combinado do grupo), sem sorteio.
+   Se ele não estiver entre os capitães, volta a sortear como na quinta. */
+const PRIMEIRO_PICK = 'BIJOS';
+const normNome = n => String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
+function ordemDoCampao(caps){
+  const i=(caps||[]).findIndex(n=>normNome(n)===normNome(PRIMEIRO_PICK));
+  if(i<0) return sorteiaOrdem(NT);
+  return [i].concat(Array.from({length:NT},(_,k)=>k).filter(k=>k!==i));
 }
 function textoOrdem(){
   const perm=S.sorteio||[];
@@ -4340,7 +4346,7 @@ function renderSetup(){
   let msg;
   if(nCaps!==NT||nPls<NT) msg='Precisa de exatamente 2 capitães e os jogadores de linha e goleiros.';
   else if(!allReady()) msg=`${nPls} no draft · ${rounds} rodada${rounds>1?'s':''} de serpente. Faltam ${NT-nReady} capitão(ões) marcarem Pronto.`;
-  else msg=`Tudo pronto: ${nPls} no draft (${nGks} goleiro${nGks===1?'':'s'}) · ${rounds} rodadas · times de ${1+base}${rest?' e '+(2+base):''} com o capitão · uns ${Math.round(nPls*TURN_SEC/60)} min de draft se todo mundo usar o tempo todo. 🎲 A ordem é sorteada ao apertar Iniciar.`;
+  else msg=`Tudo pronto: ${nPls} no draft (${nGks} goleiro${nGks===1?'':'s'}) · ${rounds} rodadas · times de ${1+base}${rest?' e '+(2+base):''} com o capitão · uns ${Math.round(nPls*TURN_SEC/60)} min de draft se todo mundo usar o tempo todo. ${(parseNames(capsIn.value).some(n=>normNome(n)===normNome(PRIMEIRO_PICK)))?'O Bijos faz a primeira pick.':'🎲 A ordem é sorteada ao apertar Iniciar.'}`;
   if(foraDaConta) msg+=' ⚠️ '+foraDaConta;
   document.getElementById('setupSummary').textContent=msg;
 }
@@ -4406,7 +4412,7 @@ function startDraft(){
   const fora=contaForaDoCampao(pls.length,goleirosDigitados().length);
   if(fora && !confirm(fora+'\n\nComeçar assim mesmo?')) return;
   err.classList.add('hidden');
-  const perm=sorteiaOrdem(NT);
+  const perm=ordemDoCampao(caps);
   commit(st=>{
     st.players=pls; st.picks=[]; st.prov=null;
     st.sorteio=perm;
@@ -5887,7 +5893,7 @@ function renderHist(){
   const temSorteio=(S.sorteio||[]).length>0;
   sl.classList.toggle('hidden',!temSorteio);
   if(temSorteio){
-    sl.innerHTML='<span class="rot">🎲 ordem sorteada no início</span>';
+    sl.innerHTML='<span class="rot">'+((S.caps||[]).some(c=>normNome(c.n)===normNome(PRIMEIRO_PICK))?'ordem do Campão':'🎲 ordem sorteada no início')+'</span>';
     sl.append(document.createTextNode(textoOrdem()));
     if((S.nSorteios||0)>1){
       const av=document.createElement('span'); av.className='aviso';
@@ -5948,7 +5954,7 @@ try{
   });
 }catch(e){}
 function histText(){
-  const cab = (S.sorteio||[]).length ? `🎲 ordem sorteada: ${textoOrdem()}\n` : '';
+  const cab = (S.sorteio||[]).length ? `ordem: ${textoOrdem()}\n` : '';
   if(!S.picks.length) return cab+'Nenhuma escolha ainda.';
   let s='📜 SEQUÊNCIA DAS ESCOLHAS\n'+cab;
   let rodada=-1;
